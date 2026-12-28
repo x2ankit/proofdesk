@@ -1333,3 +1333,25 @@ textarea.json-input {
 @media (prefers-reduced-motion: reduce) {
   .voice-avatar-fallback img { animation: none !important; }
 }
+
+.voice-avatar-live-wrap {
+  width: 100%;
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.voice-avatar-live {
+  width: 230px;
+  height: 190px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.voice-avatar-live canvas,
+.voice-avatar-live svg {
+  display: block;
+  max-width: 100%;
+}
