@@ -8,6 +8,8 @@ from typing import Any
 
 try:
     from google import genai
+    from voqalize.sdk import SpeechStart
+    from voqalize.sdk.voice import ToolChoice
     from voqalize.sdk.gemini import GeminiBrain
 except ImportError as exc:  # pragma: no cover - deployment dependency guard
     genai = None  # type: ignore[assignment]
@@ -99,6 +101,31 @@ if _IMPORT_ERROR is None:
         async def on_session_start(self, session: Any) -> None:
             await super().on_session_start(session)
             self.system_instruction = _build_instruction(_report_context(session.init))
+
+        async def greet(self, session: Any) -> str:
+            if _report_context(session.init):
+                return "ProofDesk Investigator is connected. What would you like me to examine?"
+            return "ProofDesk Investigator is connected, but no report is loaded. Load a dataset in ProofDesk before asking about company findings."
+
+        async def respond(self, session: Any):
+            """Retry a silent Gemini turn without tools, then provide a spoken fallback."""
+            spoke = False
+            async for event in super().respond(session):
+                if isinstance(event, SpeechStart):
+                    spoke = True
+                yield event
+
+            if not spoke:
+                async for event in self.respond_with(session, tools=ToolChoice.NONE):
+                    if isinstance(event, SpeechStart):
+                        spoke = True
+                    yield event
+
+            if not spoke:
+                async for event in self.say_line(
+                    "I couldn't produce a reliable answer just now. Please try that question once more."
+                ):
+                    yield event
 else:
     class ProofDeskBrain:  # pragma: no cover - missing optional dependency
         def __init__(self) -> None:
