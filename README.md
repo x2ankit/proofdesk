@@ -136,7 +136,9 @@ Never put a Voqalize secret key (`sk_...`) in a `VITE_*` variable or frontend so
 - **Frontend:** Vercel configuration is in [`frontend/vercel.json`](frontend/vercel.json). Set the Vercel project root directory to `frontend` and configure `VITE_API_BASE_URL` with the deployed backend URL.
 - Set backend `CORS_ORIGINS` to the exact deployed frontend origin.
 
-Deployment URLs will be added here after the services have been provisioned and their deployment status confirmed.
+**Frontend:** https://proofdesk-x2ankits-projects.vercel.app  
+**Backend:** https://proofdesk-api-x6x0.onrender.com  
+**API health endpoint:** https://proofdesk-api-x6x0.onrender.com/api/health
 
 ## Project status
 
