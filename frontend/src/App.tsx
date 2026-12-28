@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   FileJson,
   Upload,
@@ -23,9 +23,7 @@ import { FinancialsTab } from "./components/FinancialsTab";
 import { TimelineTab } from "./components/TimelineTab";
 import { InvestigationsTab } from "./components/InvestigationsTab";
 import { EvidenceTab } from "./components/EvidenceTab";
-import { VoiceDock } from "./components/VoiceDock";
-import type { InvestigationCallbacks } from "./voice/actions";
-import type { TabId } from "./voice/types";
+type TabId = "overview" | "financials" | "timeline" | "investigations" | "evidence";
 
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -127,25 +125,6 @@ export default function App() {
     setInspectFilingId(null);
     setActiveTab("evidence");
   }
-
-  const investigationCallbacks: InvestigationCallbacks = useMemo(
-    () => ({
-      onSwitchTab: (tab) => setActiveTab(tab),
-      onHighlightFinding: (findingId) => setFocusedFindingId(findingId),
-      onFilterInvestigations: (classification) => setInvestigationFilter(classification),
-      onInspectFiling: (filingId) => {
-        setInspectFilingId(filingId);
-        setHighlightClaimId(null);
-        setActiveTab("evidence");
-      },
-      onInspectClaim: (claimId) => {
-        setHighlightClaimId(claimId);
-        setInspectFilingId(null);
-        setActiveTab("evidence");
-      },
-    }),
-    []
-  );
 
   return (
     <div className="app-shell">
@@ -390,13 +369,6 @@ export default function App() {
           </>
         )}
       </main>
-
-      <VoiceDock
-        report={report}
-        focusedFindingId={focusedFindingId}
-        onFocusedFindingChange={setFocusedFindingId}
-        callbacks={investigationCallbacks}
-      />
 
       {pasteOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Paste Filing JSON">
