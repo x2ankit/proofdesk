@@ -6,8 +6,15 @@ import json
 import os
 from typing import Any
 
-from google import genai
-from voqalize.sdk.gemini import GeminiBrain
+try:
+    from google import genai
+    from voqalize.sdk.gemini import GeminiBrain
+except ImportError as exc:  # pragma: no cover - deployment dependency guard
+    genai = None  # type: ignore[assignment]
+    GeminiBrain = object  # type: ignore[assignment,misc]
+    _IMPORT_ERROR: Exception | None = exc
+else:
+    _IMPORT_ERROR = None
 
 
 SYSTEM_INSTRUCTION = """You are ProofDesk Investigator, a voice-first financial filing analyst.
@@ -36,13 +43,11 @@ def _report_context(session_init: Any) -> dict[str, Any]:
     if not isinstance(session_init, dict):
         return {}
     candidate = session_init.get("proofdesk_report")
-    if not isinstance(candidate, dict):
-        return {}
-    return candidate
+    return candidate if isinstance(candidate, dict) else {}
 
 
 def _build_instruction(report_context: dict[str, Any]) -> str:
-    """Attach a bounded report snapshot to the fixed grounding policy."""
+    """Attach a bounded report snapshot, dropping lower-priority detail if needed."""
     if not report_context:
         return (
             SYSTEM_INSTRUCTION
@@ -50,40 +55,66 @@ def _build_instruction(report_context: dict[str, Any]) -> str:
             "questions; ask the user to load a report in ProofDesk and start a new session."
         )
 
-    serialized = json.dumps(report_context, ensure_ascii=False, separators=(",", ":"))
+    bounded = dict(report_context)
+    shrink_order = (
+        "narrative_sections",
+        "corporate_events",
+        "evidence_registry",
+        "findings",
+        "financial_comparisons",
+        "selected_financials",
+    )
+    serialized = json.dumps(bounded, ensure_ascii=False, separators=(",", ":"))
+    for key in shrink_order:
+        if len(serialized) <= 48_000:
+            break
+        value = bounded.get(key)
+        if isinstance(value, list) and len(value) > 5:
+            bounded[key] = value[: max(5, len(value) // 2)]
+            serialized = json.dumps(bounded, ensure_ascii=False, separators=(",", ":"))
+
     if len(serialized) > 48_000:
         raise ValueError("ProofDesk voice context exceeds the 48 KB session limit.")
-    return (
-        SYSTEM_INSTRUCTION
-        + "\n\nVerified ProofDesk report snapshot (JSON):\n"
-        + serialized
-    )
+    return SYSTEM_INSTRUCTION + "\n\nVerified ProofDesk report snapshot (JSON):\n" + serialized
 
 
-class ProofDeskBrain(GeminiBrain):
-    """Gemini reasoning over the deterministic report snapshot supplied at connect."""
+if _IMPORT_ERROR is None:
+    class ProofDeskBrain(GeminiBrain):  # type: ignore[misc,valid-type]
+        """Gemini reasoning over the deterministic report snapshot supplied at connect."""
 
-    def __init__(self) -> None:
-        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        if not api_key:
-            raise RuntimeError("GEMINI_API_KEY is required to start ProofDesk Investigator.")
+        def __init__(self) -> None:
+            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+            if not api_key:
+                raise RuntimeError("GEMINI_API_KEY is required to start ProofDesk Investigator.")
 
-        client = genai.Client(api_key=api_key)
-        super().__init__(
-            client=client,
-            system_instruction=SYSTEM_INSTRUCTION,
-            model=os.environ.get("VOQAL_GEMINI_MODEL", "gemini-3.5-flash"),
-            max_tool_hops=2,
-            report_steps=True,
-        )
+            client = genai.Client(api_key=api_key)
+            super().__init__(
+                client=client,
+                system_instruction=SYSTEM_INSTRUCTION,
+                model=os.environ.get("VOQAL_GEMINI_MODEL", "gemini-3.5-flash"),
+                max_tool_hops=2,
+                report_steps=True,
+            )
 
-    async def on_session_start(self, session: Any) -> None:
-        await super().on_session_start(session)
-        context = _report_context(session.init)
-        self.system_instruction = _build_instruction(context)
+        async def on_session_start(self, session: Any) -> None:
+            await super().on_session_start(session)
+            self.system_instruction = _build_instruction(_report_context(session.init))
+else:
+    class ProofDeskBrain:  # pragma: no cover - missing optional dependency
+        def __init__(self) -> None:
+            raise RuntimeError(
+                "Gemini and Voqalize dependencies are unavailable. "
+                "Install backend/requirements.txt."
+            ) from _IMPORT_ERROR
 
 
 async def main() -> None:
+    if _IMPORT_ERROR is not None:
+        raise RuntimeError(
+            "Gemini and Voqalize dependencies are unavailable. "
+            "Install backend/requirements.txt."
+        ) from _IMPORT_ERROR
+
     from voqalize.sdk import serve
 
     cortex_url = os.environ.get("VOQALIZE_CORTEX_URL", "").strip()
