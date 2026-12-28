@@ -1,0 +1,4 @@
+# Optional dependencies strictly for running the standalone Voqalize self-hosted brain.
+# Kept separate from backend/requirements.txt so the core FastAPI deployment stays lightweight.
+voqalize-agent-sdk==0.18.0
+httpx==0.28.1

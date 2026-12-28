@@ -1,0 +1,51 @@
+{
+  "stage": 1,
+  "id": "proofdesk",
+  "moves": [
+    {
+      "id": "proofdesk.navigate",
+      "verb": "navigate",
+      "class": "navigate",
+      "args": [
+        { "name": "tab" }
+      ],
+      "say": "{navigate: tab} switches the ProofDesk workspace to overview, financials, timeline, investigations, or evidence."
+    },
+    {
+      "id": "proofdesk.show_finding",
+      "verb": "show_finding",
+      "class": "look",
+      "args": [
+        { "name": "finding_id" }
+      ],
+      "say": "{show_finding: finding_id} opens Investigations and highlights that specific finding card."
+    },
+    {
+      "id": "proofdesk.open_evidence",
+      "verb": "open_evidence",
+      "class": "navigate",
+      "args": [
+        { "name": "filing_id" }
+      ],
+      "say": "{open_evidence: filing_id} opens the Evidence Inspector filtered to that original source filing ID."
+    },
+    {
+      "id": "proofdesk.open_claim",
+      "verb": "open_claim",
+      "class": "navigate",
+      "args": [
+        { "name": "claim_id" }
+      ],
+      "say": "{open_claim: claim_id} opens the Evidence Claim Registry and highlights that verified claim ID."
+    },
+    {
+      "id": "proofdesk.filter_investigations",
+      "verb": "filter_investigations",
+      "class": "reversible",
+      "args": [
+        { "name": "classification" }
+      ],
+      "say": "{filter_investigations: classification} filters findings to All, Confirmed data issue, Unusual financial pattern, or Unresolved hypothesis."
+    }
+  ]
+}
