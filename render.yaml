@@ -13,13 +13,3 @@ services:
         value: ProofDesk
       - key: CORS_ORIGINS
         sync: false
-      - key: VOQALIZE_AGENT_ID
-        sync: false
-      - key: VOQALIZE_AGENT_SECRET
-        sync: false
-      - key: VOQALIZE_CORTEX_URL
-        sync: false
-      - key: VOQALIZE_CONNECT_URL
-        sync: false
-      - key: VOQALIZE_BRAIN_MODE
-        value: cortex
