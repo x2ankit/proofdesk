@@ -39,25 +39,22 @@ export const InvestigationsTab: React.FC<Props> = ({
   const filtered =
     filter === "All" ? findings : findings.filter((f) => f.classification === filter);
 
+  const filterBtnProps = (cat: string) => ({
+    type: "button" as const,
+    className: `btn ${filter === cat ? "btn-primary" : ""}`,
+    style: { padding: "5px 10px", fontSize: "12.5px" },
+    onClick: () => setFilter(cat),
+  });
+
   return (
     <div data-stage-thing="investigations-view" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       <div className="card" style={{ padding: "12px 16px" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-            {["All", "Confirmed data issue", "Unusual financial pattern", "Unresolved hypothesis"].map(
-              (cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  data-stage-part={`Filter:${cat}`}
-                  className={`btn ${filter === cat ? "btn-primary" : ""}`}
-                  style={{ padding: "5px 10px", fontSize: "12.5px" }}
-                  onClick={() => setFilter(cat)}
-                >
-                  {cat}
-                </button>
-              )
-            )}
+            <button data-stage-part="Filter:All" {...filterBtnProps("All")}>All</button>
+            <button data-stage-part="Filter:Confirmed data issue" {...filterBtnProps("Confirmed data issue")}>Confirmed data issue</button>
+            <button data-stage-part="Filter:Unusual financial pattern" {...filterBtnProps("Unusual financial pattern")}>Unusual financial pattern</button>
+            <button data-stage-part="Filter:Unresolved hypothesis" {...filterBtnProps("Unresolved hypothesis")}>Unresolved hypothesis</button>
           </div>
           <span style={{ fontSize: "12px", color: "var(--ink-muted)" }}>
             Ordered by reproducible Pareto Tier (no arbitrary weighted scores)

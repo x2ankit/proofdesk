@@ -144,6 +144,7 @@ export default function App() {
           <div className="topbar-actions">
             <button
               type="button"
+              data-stage-thing="sample-dataset-btn"
               className="btn"
               onClick={loadSample}
               disabled={loading}
@@ -161,6 +162,7 @@ export default function App() {
             />
             <button
               type="button"
+              data-stage-thing="upload-json-btn"
               className="btn btn-primary"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading}
@@ -171,6 +173,7 @@ export default function App() {
 
             <button
               type="button"
+              data-stage-thing="paste-json-btn"
               className="btn"
               onClick={() => setPasteOpen(true)}
               disabled={loading}
@@ -283,7 +286,11 @@ export default function App() {
             </section>
 
             {/* 5-Tab Investigation Workspace */}
-            <nav className="tabs-bar" aria-label="ProofDesk analysis views">
+            <nav
+              className="tabs-bar"
+              data-stage-thing="workspace-tabs"
+              aria-label="ProofDesk analysis views"
+            >
               <button
                 type="button"
                 data-stage-part="Tab:overview"
@@ -335,6 +342,7 @@ export default function App() {
               </button>
             </nav>
 
+            <div data-stage-thing="workspace-panel">
             {activeTab === "overview" && (
               <OverviewTab
                 report={report}
@@ -366,6 +374,7 @@ export default function App() {
                 initialHighlightClaimId={highlightClaimId}
               />
             )}
+            </div>
           </>
         )}
       </main>

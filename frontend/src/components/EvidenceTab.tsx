@@ -50,6 +50,7 @@ export const EvidenceTab: React.FC<Props> = ({
           <div style={{ display: "flex", gap: "8px" }}>
             <button
               type="button"
+              data-stage-thing="evidence-records-tab"
               className={`btn ${subView === "records" ? "btn-primary" : ""}`}
               onClick={() => setSubView("records")}
             >
@@ -57,6 +58,7 @@ export const EvidenceTab: React.FC<Props> = ({
             </button>
             <button
               type="button"
+              data-stage-thing="evidence-registry-tab"
               className={`btn ${subView === "claims" ? "btn-primary" : ""}`}
               onClick={() => setSubView("claims")}
             >
