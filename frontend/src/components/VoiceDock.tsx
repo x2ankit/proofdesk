@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { PipecatClient } from "@pipecat-ai/client-js";
+import { createVoqalizeTransport } from "@voqalize/client-transport";
 import {
   Mic,
   MicOff,
@@ -114,6 +116,7 @@ export const VoiceDock: React.FC<VoiceDockProps> = ({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const stateTimerRef = useRef<number | null>(null);
+  const voiceClientRef = useRef<PipecatClient | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -125,6 +128,12 @@ export const VoiceDock: React.FC<VoiceDockProps> = ({
     return () => {
       active = false;
       if (stateTimerRef.current != null) window.clearTimeout(stateTimerRef.current);
+      const client = voiceClientRef.current;
+      if (client) {
+        void client.disconnectBot().catch(() => undefined);
+        void client.disconnect().catch(() => undefined);
+        voiceClientRef.current = null;
+      }
     };
   }, []);
 
@@ -218,17 +227,67 @@ export const VoiceDock: React.FC<VoiceDockProps> = ({
       proofdesk_report: buildVoiceReportContext(report),
     });
 
-    if (outcome.ok) {
+    if (outcome.ok && outcome.connectParams) {
+      try {
+        const client = new PipecatClient({
+          transport: createVoqalizeTransport(),
+          enableMic: true,
+        });
+        const params = outcome.connectParams as Record<string, unknown>;
+        const rawWebrtc = params.webrtc_request_params;
+        if (!rawWebrtc || typeof rawWebrtc !== "object") {
+          throw new Error("Voqalize returned incomplete WebRTC connection parameters.");
+        }
+        const webrtc = rawWebrtc as Record<string, unknown>;
+        const rawHeaders = webrtc.headers;
+        if (!rawHeaders || typeof rawHeaders !== "object") {
+          throw new Error("Voqalize returned missing WebRTC authorization headers.");
+        }
+        const connectParams = {
+          ...params,
+          webrtc_request_params: {
+            ...webrtc,
+            headers: new Headers(rawHeaders as HeadersInit),
+          },
+        };
+        await client.connect(connectParams);
+        voiceClientRef.current = client;
+        setTransientState("listening");
+        playCompleteSound(soundEnabled);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `voq-${Date.now()}`,
+            role: "assistant",
+            text: "Connected to ProofDesk Investigator. You can speak now.",
+            timestamp: nowTime(),
+            mode: "voqalize_live",
+          },
+        ]);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown WebRTC connection error.";
+        setTransientState("idle");
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `voq-connect-err-${Date.now()}`,
+            role: "assistant",
+            text: `Voqalize session was created, but the browser could not establish audio: ${message}`,
+            timestamp: nowTime(),
+            mode: "deterministic_local",
+          },
+        ]);
+      }
+    } else if (outcome.ok) {
       setTransientState("idle");
-      playCompleteSound(soundEnabled);
       setMessages((prev) => [
         ...prev,
         {
-          id: `voq-${Date.now()}`,
+          id: `voq-connect-err-${Date.now()}`,
           role: "assistant",
-          text: "ProofDesk voice session created with the loaded report context. Connect the Voqalize client to begin the conversation.",
+          text: "Voqalize did not return WebRTC connection parameters.",
           timestamp: nowTime(),
-          mode: "voqalize_live",
+          mode: "deterministic_local",
         },
       ]);
     } else {
