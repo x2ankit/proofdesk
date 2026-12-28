@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PipecatClient } from "@pipecat-ai/client-js";
 import { createVoqalizeTransport } from "@voqalize/client-transport";
+import { Avatar } from "@voqalize/avatar/react";
 import { Mic, MicOff, Send, ChevronDown, Volume2, VolumeX, AlertCircle } from "lucide-react";
 import type { AnalysisReport } from "../types";
 import { executeDeterministicCommand, type InvestigationCallbacks } from "../voice/actions";
@@ -216,9 +217,9 @@ export const VoiceDock: React.FC<VoiceDockProps> = ({ report, focusedFindingId, 
 
         <div className={`voice-avatar-stage ${isConnected ? "is-live" : ""} ${agentState === "processing" ? "is-thinking" : ""}`}>
           {connectedClient ? (
-            <div className="voice-avatar-fallback">
-              <img src={CHARACTER_IMAGE} alt="ProofDesk Investigator avatar" />
-              <span className="voice-avatar-caption">Listening to your question</span>
+            <div className="voice-avatar-live-wrap">
+              <Avatar client={connectedClient} character="meera" className="voice-avatar-live" />
+              <span className="voice-avatar-caption">Connected · speak naturally</span>
             </div>
           ) : (
             <div className="voice-avatar-fallback">
