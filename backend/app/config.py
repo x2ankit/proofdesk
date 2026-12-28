@@ -27,40 +27,6 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     sample_dataset_path: str = _default_sample_path()
 
-    # Optional Voqalize integration settings (server-side only for secrets)
-    voqalize_agent_id: str = ""
-    voqalize_agent_secret: str = ""
-    voqalize_cortex_url: str = ""
-    voqalize_connect_url: str = ""
-    voqalize_brain_mode: str = "cortex"
-
-    @property
-    def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
-
-    @property
-    def voqalize_missing_session_vars(self) -> list[str]:
-        missing: list[str] = []
-        if not self.voqalize_agent_id:
-            missing.append("VOQALIZE_AGENT_ID")
-        if not self.voqalize_agent_secret:
-            missing.append("VOQALIZE_AGENT_SECRET")
-        if not self.voqalize_connect_url:
-            missing.append("VOQALIZE_CONNECT_URL")
-        return missing
-
-    @property
-    def voqalize_missing_brain_vars(self) -> list[str]:
-        missing: list[str] = []
-        if not self.voqalize_agent_secret:
-            missing.append("VOQALIZE_AGENT_SECRET")
-        if self.voqalize_brain_mode == "cortex" and not self.voqalize_cortex_url:
-            missing.append("VOQALIZE_CORTEX_URL")
-        return missing
-
-    @property
-    def voqalize_configured(self) -> bool:
-        return len(self.voqalize_missing_session_vars) == 0
 
 
 settings = Settings()
