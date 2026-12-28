@@ -130,8 +130,8 @@ export const VoiceDock: React.FC<VoiceDockProps> = ({
       if (stateTimerRef.current != null) window.clearTimeout(stateTimerRef.current);
       const client = voiceClientRef.current;
       if (client) {
-        void client.disconnectBot().catch(() => undefined);
-        void client.disconnect().catch(() => undefined);
+        client.disconnectBot();
+        void client.disconnect();
         voiceClientRef.current = null;
       }
     };
@@ -182,6 +182,21 @@ export const VoiceDock: React.FC<VoiceDockProps> = ({
 
   async function handleMicClick() {
     if (!expanded) setExpanded(true);
+    if (voiceClientRef.current) {
+      const activeClient = voiceClientRef.current;
+      voiceClientRef.current = null;
+      activeClient.disconnectBot();
+      await activeClient.disconnect();
+      setTransientState("idle");
+      setMessages((prev) => [...prev, {
+        id: `voq-end-${Date.now()}`,
+        role: "assistant",
+        text: "Voice session ended.",
+        timestamp: nowTime(),
+        mode: "voqalize_live",
+      }]);
+      return;
+    }
     playActivateSound(soundEnabled);
 
     if (!isConfigured) {
@@ -452,7 +467,7 @@ export const VoiceDock: React.FC<VoiceDockProps> = ({
       </div>
 
       <div className={`voice-dock-pill state-${agentState}`}>
-        <button type="button" className={`voice-mic-btn state-${agentState}`} onClick={handleMicClick} title={isConfigured ? "Start Voqalize voice session" : "Voqalize voice setup pending — click to view setup & use local actions"} aria-label={isConfigured ? "Start voice conversation" : "Voice setup pending"}>
+        <button type="button" className={`voice-mic-btn state-${agentState}`} onClick={handleMicClick} title={voiceClientRef.current ? "End Voqalize voice session" : isConfigured ? "Start Voqalize voice session" : "Voqalize voice setup pending — click to view setup & use local actions"} aria-label={voiceClientRef.current ? "End voice conversation" : isConfigured ? "Start voice conversation" : "Voice setup pending"}>
           <span className="voice-mic-ring" aria-hidden="true" />
           {agentState === "speaking" ? <span className="voice-eq" aria-hidden="true"><i /><i /><i /><i /></span> : isConfigured ? <Mic size={18} /> : <MicOff size={17} />}
         </button>
