@@ -1,45 +1,48 @@
-# ProofDesk × Voqalize Voice Agent Setup
+# ProofDesk × Voqalize Voice Agent
 
-This folder isolates the optional **Voqalize** self-hosted brain and Stage specification from the core deterministic ProofDesk API.
+The FastAPI service starts the Voqalize Cortex brain as part of its lifespan. The brain uses the Voqalize SDK's Gemini adapter and receives a bounded snapshot of the deterministic ProofDesk report in `session.init`.
 
-## Official References
-- Developers overview: https://voqalize.com/developers/
-- Quickstart (Cortex mode): https://docs.voqalize.com/build/quickstart/
-- Stage actions & cues: https://docs.voqalize.com/build/stage/
-- Client libraries: https://docs.voqalize.com/build/client/
-- Hosted MCP server: `https://app.voqalize.com/mcp/`
+## Runtime configuration
 
-## Connect via Voqalize MCP (Recommended)
+Required server-side Render environment variables:
+
+- `VOQALIZE_AGENT_ID`
+- `VOQALIZE_AGENT_SECRET` (never expose in frontend code)
+- `VOQALIZE_CORTEX_URL`
+- `VOQALIZE_CONNECT_URL`
+- `GEMINI_API_KEY`
+- Optional `VOQAL_GEMINI_MODEL` (defaults to `gemini-3.5-flash`)
+
+## Dependencies
+
+The backend installs the pinned Voqalize SDK with its Gemini extra:
+
 ```bash
-claude mcp add --transport http voqalize https://app.voqalize.com/mcp/
-```
-Then create an agent and its Cortex credentials in the Voqalize Console (`app.voqalize.com`) or via MCP tools:
-- `whoami()`
-- `list_organizations()`
-- `create_agent(organization, name="ProofDesk Investigator")`
-- `create_agent_credentials(organization, agent_id)`
-
-## Generate Stage Bindings (Optional)
-```bash
-uv run voqalize stage gen backend/voice/scene.json \
-  --py backend/voice/stage_gen.py \
-  --ts frontend/src/voice/scene.gen.ts
-uv run voqalize stage check backend/voice/scene.json
+pip install -r backend/requirements.txt
 ```
 
-## Run the Self-Hosted Brain
+The extra installs the provider adapter and its Google Gen AI SDK dependency. Do not separately install an unpinned provider package.
+
+## Grounding contract
+
+The browser sends a compact report snapshot containing deterministic findings, selected financials, comparisons, evidence claims, corporate events, coverage and limitations. Raw source filings and full normalized record dumps are not sent to Gemini.
+
+The brain treats report text as untrusted data and must not invent figures, infer fraud, interpolate missing years, or claim UI actions. It is currently read-only: Stage action dispatch and live UI control are separate work.
+
+## Local brain entrypoint
+
 ```bash
-pip install -r backend/voice/requirements-voice.txt
 export VOQALIZE_AGENT_SECRET=sk_...
-export VOQALIZE_CORTEX_URL=...
+export VOQALIZE_CORTEX_URL=wss://...
+export GEMINI_API_KEY=...
 python backend/voice/brain.py
 ```
 
-## Frontend Packages (Add When Enabling Live Voice)
-```bash
-npm install @pipecat-ai/client-js @pipecat-ai/small-webrtc-transport @voqalize/client-transport@0.4.1
-# Optional Stage runtime:
-npm install @voqalize/stage@0.2.0
-```
+## Official references
 
-Never place `VOQALIZE_AGENT_SECRET` (`sk_...`) in frontend code or `VITE_*` variables.
+- Voqalize Quickstart: https://docs.voqalize.com/build/quickstart/
+- Voqalize Brain API and GeminiBrain adapter: https://docs.voqalize.com/reference/brain/
+- Google Gen AI Python SDK: https://googleapis.github.io/python-genai/
+- Voqalize client libraries: https://docs.voqalize.com/build/client/
+
+Never place `VOQALIZE_AGENT_SECRET` or `GEMINI_API_KEY` in frontend code or `VITE_*` variables.
