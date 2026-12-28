@@ -73,7 +73,7 @@ export async function requestVoqalizeSession(
     const res = await fetch(`${API_BASE}/api/voice/session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ init }),
+      body: JSON.stringify({ init, config: { record: false } }),
     });
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 
