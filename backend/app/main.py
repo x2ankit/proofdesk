@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
-from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import AsyncIterator
 
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,55 +13,6 @@ from .config import settings
 from .models import AnalysisReport
 from .parser import IngestionError
 from .pipeline import run_analysis_pipeline
-from .voice_routes import router as voice_router
-
-logger = logging.getLogger(__name__)
-
-
-async def _run_voqalize_brain() -> None:
-    """Keep the self-hosted Cortex brain connected for the lifetime of this API."""
-    from voice.brain import _IMPORT_ERROR, main as run_brain
-
-    if _IMPORT_ERROR is not None:
-        raise RuntimeError(
-            "Voqalize SDK is unavailable; install backend/voice/requirements-voice.txt"
-        ) from _IMPORT_ERROR
-
-    while True:
-        try:
-            logger.info("Starting ProofDesk Voqalize Cortex brain")
-            await run_brain()
-            logger.warning("Voqalize Cortex brain exited; retrying in 5 seconds")
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            logger.exception("Voqalize Cortex brain stopped; retrying in 5 seconds")
-        await asyncio.sleep(5)
-
-
-@asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Run the API and optional Cortex brain in the same Render service."""
-    brain_task: asyncio.Task[None] | None = None
-    if not settings.voqalize_missing_brain_vars:
-        brain_task = asyncio.create_task(_run_voqalize_brain(), name="voqalize-cortex-brain")
-        logger.info("Voqalize brain task scheduled")
-    else:
-        logger.info(
-            "Voqalize brain is not started; missing configuration: %s",
-            ", ".join(settings.voqalize_missing_brain_vars),
-        )
-
-    try:
-        yield
-    finally:
-        if brain_task is not None:
-            brain_task.cancel()
-            try:
-                await brain_task
-            except asyncio.CancelledError:
-                pass
-
 
 app = FastAPI(
     title=settings.app_name,
@@ -73,7 +21,6 @@ app = FastAPI(
         "ProofDesk: Investigate financial records through conversation. "
         "Deterministic corporate filing analysis, normalization, and evidence-backed storytelling."
     ),
-    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -83,8 +30,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
-
-app.include_router(voice_router)
 
 
 @app.exception_handler(IngestionError)
