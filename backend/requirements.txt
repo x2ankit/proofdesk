@@ -5,4 +5,4 @@ pydantic-settings==2.16.4
 python-multipart==0.0.32
 pytest==8.3.3
 httpx==0.28.1
-voqalize-agent-sdk==0.18.0
+voqalize-agent-sdk[gemini]==0.18.0
